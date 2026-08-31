@@ -1,0 +1,23 @@
+molasses|A mixture of sugar (fructose, glucose, sucrose) and carbohydrate components that is a by-product from sugar refinery.|"The main topic of the text is the description of a sugar by-product from a sugar refinery.
+
+{
+  ""main_topic"": ""Sugar By-Product"",
+  ""composition"": {
+    ""sugars"": [""fructose"", ""glucose"", ""sucrose""],
+    ""other_components"": ""carbohydrate components""
+  },
+  ""source"": ""by-product from sugar refinery"",
+  ""description"": ""A mixture of sugar and carbohydrate components produced as a by-product during the sugar refining process.""
+}"
+cattle bull|"A cattle bull is an adult  ""intact"" (i.e. not castrated) male of a cattle species."|"```json
+{
+  ""main_topic"": ""cattle bull"",
+  ""definition"": ""An adult intact male of a cattle species."",
+  ""details"": {
+    ""adult"": true,
+    ""intact"": true,
+    ""castration_status"": ""not castrated"",
+    ""species"": ""cattle""
+  }
+}
+```"

@@ -1,0 +1,295 @@
+import pandas as pd
+import argparse
+from tqdm import tqdm
+from openpyxl import load_workbook
+from chunking_validation import InformationUnitEvaluator
+
+
+def load_excel_as_information_units(
+    file_path,
+    sheet_name=0,
+    index_column=0,
+    key_column="Key",
+    value_column="Value"
+):
+    """
+    Load an Excel file containing merged cells and convert it into
+    a pandas DataFrame indexed by the merged-cell value.
+
+    Each row contains a key-value pair, and rows belonging to the
+    same merged cell are grouped into a list of tuples.
+
+    Example Excel:
+
+        Concept     Key          Value
+        Plant       has part     leaf
+                    has part     root
+                    has part     stem
+        Animal      has part     head
+                    has part     leg
+
+    Result:
+
+        [
+            ("Plant",  [("has part", "leaf"),
+                        ("has part", "root"),
+                        ("has part", "stem")]),
+
+            ("Animal", [("has part", "head"),
+                        ("has part", "leg")])
+        ]
+
+    Parameters
+    ----------
+    file_path : str
+        Path to the Excel file.
+
+    sheet_name : str or int
+        Excel sheet name or sheet index.
+
+    index_column : int or str
+        Column containing the merged cells.
+
+    key_column : str
+        Column containing the key.
+
+    value_column : str
+        Column containing the value.
+
+    Returns
+    -------
+    pd.DataFrame
+        DataFrame indexed by the merged-cell values, with one column
+        containing lists of key-value pairs.
+    """
+
+    # =========================================================
+    # 1. Load Excel with pandas
+    # =========================================================
+
+    df = pd.read_excel(
+        file_path,
+        sheet_name=sheet_name,
+        header=0
+    )
+
+    # =========================================================
+    # 2. Load workbook with openpyxl
+    #
+    #    pandas does not preserve merged-cell values in the
+    #    rows covered by the merge.
+    # =========================================================
+
+    wb = load_workbook(
+        file_path,
+        data_only=True
+    )
+
+    # Get the worksheet
+    if isinstance(sheet_name, int):
+        ws = wb.worksheets[sheet_name]
+    else:
+        ws = wb[sheet_name]
+
+    # =========================================================
+    # 3. Determine the index column
+    # =========================================================
+
+    if isinstance(index_column, int):
+        index_column_name = df.columns[index_column]
+        excel_index_column = index_column + 1
+    else:
+        index_column_name = index_column
+        excel_index_column = list(df.columns).index(index_column) + 1
+
+    # =========================================================
+    # 4. Fill merged cells
+    # =========================================================
+
+    for merged_range in ws.merged_cells.ranges:
+
+        min_col, min_row, max_col, max_row = merged_range.bounds
+
+        # Only process merged cells in the index column
+        if min_col != excel_index_column:
+            continue
+
+        # Value is stored in the top-left cell of the merge
+        merged_value = ws.cell(
+            min_row,
+            min_col
+        ).value
+
+        # Fill all rows covered by the merged cell
+        for row in range(min_row, max_row + 1):
+
+            # Convert Excel row to pandas row
+            pandas_row = row - 2
+
+            if 0 <= pandas_row < len(df):
+                df.iloc[
+                    pandas_row,
+                    excel_index_column - 1
+                ] = merged_value
+
+    # =========================================================
+    # 5. Forward-fill any remaining empty index cells
+    #
+    #    This handles cases where cells are visually grouped
+    #    but are not technically merged.
+    # =========================================================
+
+    df[index_column_name] = (
+        df[index_column_name]
+        .ffill()
+    )
+
+    # =========================================================
+    # 6. Remove rows without key/value
+    # =========================================================
+
+    df = df.dropna(
+        subset=[key_column, value_column]
+    )
+    df[value_column] = df[value_column].map(
+        lambda x: str(x).lower() if isinstance(x, bool) else str(x)
+    )
+
+    # =========================================================
+    # 7. Convert key-value columns to tuples
+    # =========================================================
+
+    df["_key_value"] = list(
+        zip(
+            df[key_column],
+            df[value_column]
+        )
+    )
+
+    # =========================================================
+    # 8. Group information units by the merged-cell index
+    # =========================================================
+
+    result = (
+        df.groupby(index_column_name)["_key_value"]
+        .apply(list)
+        .to_frame(name="information_units")
+    )
+
+    # =========================================================
+    # 9. Return DataFrame
+    # =========================================================
+
+    return result
+
+
+# =============================================================
+# Example usage
+# =============================================================
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(
+    description="Evaluation information units from definitions."
+)
+    parser.add_argument(
+        "--model_name",
+        type=str,
+        choices=["Phi4", "Qwen3", "gemma4"],
+        default="qwen3",
+        help="Model to use.",
+    )
+    args = parser.parse_args()
+
+    file_path = "data/example.xlsx"
+    output_file= f"evaluation_scores_{args.model_name}.csv"
+
+    ground_truth = load_excel_as_information_units(
+        file_path=file_path,
+        sheet_name="RAG evalutation dataset",
+        index_column="label",
+        key_column="key",
+        value_column="value"
+    )
+
+    llm = load_excel_as_information_units(
+        file_path=file_path,
+        sheet_name=args.model_name,
+        index_column="concept",
+        key_column="information unit",
+        value_column="value"
+    )
+
+    evaluator = InformationUnitEvaluator(
+        model_name="sentence-transformers/sentence-t5-xxl",
+        threshold=0.7
+    )
+
+    # --------------------------------------------------------
+    # Evaluate every index
+    # --------------------------------------------------------
+
+    results = []
+
+    for index in tqdm(ground_truth.index):
+
+        # Information units from A
+        A = ground_truth.loc[index]
+
+        # Check whether the same index exists in B
+        if index in llm.index:
+            B = llm.loc[index]
+
+            # Calculate score
+            score_p = evaluator.json_compare(A.iloc[0], B.iloc[0])["score"]
+            score_r = evaluator.json_compare(B.iloc[0], A.iloc[0])["score"]
+
+            status = "matched"
+
+        else:
+
+            # No corresponding index in B
+            score_p = 0.0
+            score_r = 0.0
+            status = "missing_in_B"
+
+        # Save result
+        results.append({
+            "index": index,
+            "precision": score_p,
+            "recall": score_r,
+            "status": status
+        })
+
+    # --------------------------------------------------------
+    # Convert results to DataFrame
+    # --------------------------------------------------------
+
+    results_df = pd.DataFrame(results)
+
+    # --------------------------------------------------------
+    # Save scores
+    # --------------------------------------------------------
+
+    results_df.to_csv(
+        output_file,
+        index=False
+    )
+
+    # --------------------------------------------------------
+    # Calculate average score
+    # --------------------------------------------------------
+
+    average_score_p = results_df["precision"].mean()
+    average_score_r = results_df["recall"].mean()
+
+    # --------------------------------------------------------
+    # Print results
+    # --------------------------------------------------------
+
+    print("\nEvaluation results:")
+    print(results_df)
+
+    print("\nAverage score:")
+    print(f"{average_score_p:.4f}, {average_score_r:.4f}")
+
+    print(f"\nScores saved to:")

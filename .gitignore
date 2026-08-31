@@ -1,0 +1,7 @@
+*.out
+*.txt
+*.sh
+filter/*
+filter_with_context/*
+prompt_results/*
+__pycache__/*

@@ -1,0 +1,114 @@
+index,precision,recall,status
+37220 - cocoa beverages (efsa foodex2),1.0,0.5,matched
+Bosc pear (raw),1.0,0.5714285714285714,matched
+Buffalo wing (dish),1.0,0.75,matched
+Williams pear (raw),1.0,0.6666666666666666,matched
+akee,1.0,0.5,matched
+animal organ (raw),1.0,0.75,matched
+apple (raw),0.6666666666666666,0.4,matched
+bamboo shoot (raw),1.0,1.0,matched
+barley malt vinegar,1.0,0.5,matched
+bayberry (raw),1.0,0.8,matched
+bean (dried),1.0,0.6666666666666666,matched
+bean flour,1.0,0.75,matched
+beef brisket,1.0,0.5,matched
+beef organ (raw),1.0,1.0,matched
+beef top sirloin steak,1.0,0.5,matched
+berry,0.8,0.6666666666666666,matched
+betel nut food product,1.0,0.5,matched
+black or white pepper plant,1.0,0.25,matched
+blood meal,1.0,0.8,matched
+breadnut seed,0.0,0.0,missing_in_B
+broccoflower (food product),1.0,1.0,matched
+butternut squash,1.0,1.0,matched
+cantaloupe fruit food product,1.0,0.5,matched
+carrot cake,1.0,0.5,matched
+chanterelle mushroom,1.0,0.5,matched
+chicken egg food product,1.0,1.0,matched
+chicken hen,1.0,0.6666666666666666,matched
+chicory food product,1.0,0.6,matched
+chilling or freezing,1.0,0.75,matched
+citrus fruit food product,1.0,0.2857142857142857,matched
+common morel,1.0,0.5,matched
+cowpea pod,1.0,0.75,matched
+crystaline fructose,1.0,0.4,matched
+cucumber or gherkin pickle food product,1.0,0.5,matched
+diet soft drink (caffeinated),1.0,1.0,matched
+duckling mash,1.0,0.5,matched
+european anchovy material,1.0,1.0,matched
+fermented meat product,1.0,1.0,matched
+fiddlehead leaf,1.0,0.75,matched
+field pea (raw),1.0,0.6666666666666666,matched
+fish or lower water animal,1.0,0.4,matched
+food (filled),1.0,0.75,matched
+food (liquid),1.0,0.75,matched
+"food (liquid, low viscosity)",1.0,0.6666666666666666,matched
+food (sliced),1.0,1.0,matched
+food (textured),1.0,0.75,matched
+food trimming,1.0,0.8,matched
+frog,1.0,1.0,matched
+fruit part,1.0,0.6666666666666666,matched
+gai lan,1.0,0.6666666666666666,matched
+garlic clove,1.0,1.0,matched
+garlic scape,1.0,1.0,matched
+giraffe organ (raw),1.0,1.0,matched
+gluten,1.0,0.6,matched
+golden zucchini squash,1.0,1.0,matched
+grape tomato (raw),1.0,0.7142857142857143,matched
+green bean (whole pod or pieces),1.0,1.0,matched
+green bean pod,1.0,0.6,matched
+green sichuan peppercorn,1.0,0.75,matched
+guajillo chili food product,1.0,0.5,matched
+gum arabic,0.6666666666666666,0.6666666666666666,matched
+hibiscus tea (dry),1.0,0.8333333333333334,matched
+honey,1.0,0.8,matched
+human milk (raw),1.0,0.5,matched
+indian bay leaf,1.0,0.6666666666666666,matched
+instant noodle,1.0,0.42857142857142855,matched
+kava food product,1.0,0.4,matched
+kidney (raw),1.0,0.6,matched
+kidney bean,1.0,0.75,matched
+kola nut food product,1.0,0.75,matched
+lasagne food product,1.0,0.6,matched
+lotus plant food product,1.0,0.6666666666666666,matched
+lung (raw),1.0,0.6,matched
+mashu root,0.6666666666666666,0.5,matched
+mate food product,1.0,0.6,matched
+microbial rennet,1.0,0.6666666666666666,matched
+mizuna greens bunch (raw),1.0,0.2857142857142857,matched
+moreton bay chestnut food product,1.0,0.2,matched
+navy bean,1.0,0.6,matched
+oheloberry,1.0,0.8333333333333334,matched
+omega-3- fatty acid supplement,1.0,0.5,matched
+otaheite gooseberry,1.0,0.6666666666666666,matched
+pattypan squash (raw),1.0,0.42857142857142855,matched
+pericarp,1.0,0.2,matched
+persimmon food product,1.0,0.5,matched
+piece of frog,1.0,0.6666666666666666,matched
+pitaya fruit,1.0,0.75,matched
+pla-ra,0.8,0.6666666666666666,matched
+pome fruit,1.0,0.21428571428571427,matched
+"pork loin country-style ribs (boneless, raw)",1.0,0.6666666666666666,matched
+pork spareribs,1.0,0.6666666666666666,matched
+prepared chicken egg product,1.0,0.75,matched
+pumpkin,1.0,1.0,matched
+rabbit organ (raw),1.0,1.0,matched
+red dragon fruit,1.0,0.75,matched
+red sichuan peppercorn,1.0,1.0,matched
+saccharin-based sweetener,1.0,1.0,matched
+shelled egg,1.0,0.8,matched
+shrimp paste,0.75,1.0,matched
+soybean pod,1.0,1.0,matched
+swine food product,1.0,0.3333333333333333,matched
+tamarind pod,1.0,0.5,matched
+tea based beverage product,1.0,0.6666666666666666,matched
+turkey organ (raw),1.0,1.0,matched
+vanilla bean extract,1.0,0.8,matched
+vanilla bean food product,1.0,0.5,matched
+veal organ (raw),1.0,1.0,matched
+water caltrop,1.0,0.6666666666666666,matched
+wax bean,1.0,0.6,matched
+winged bean tuber,1.0,0.5,matched
+wocas tuber,1.0,0.6666666666666666,matched
+yam bean food product,1.0,0.4166666666666667,matched
+youngberry,1.0,0.3333333333333333,matched
