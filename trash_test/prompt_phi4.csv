@@ -21,3 +21,88 @@ cattle bull|"A cattle bull is an adult  ""intact"" (i.e. not castrated) male of 
   }
 }
 ```"
+pork meat food product|A food product made from domestic pig meat (Sus domesticus or Sus scrofa scrofa).|"{
+  ""main_topic"": ""food product"",
+  ""description"": ""A food product made from domestic pig meat."",
+  ""ingredients"": {
+    ""primary_ingredient"": ""domestic pig meat"",
+    ""species"": [
+      ""Sus domesticus"",
+      ""Sus scrofa scrofa""
+    ]
+  },
+  ""notes"": ""The text identifies the source of the meat and provides the scientific names for the domestic pig.""
+}"
+chicken meat food product|A food product that is derived from some chicken meat.|"Disclaimer: This response is provided for informational purposes only and should not be taken as professional advice.
+
+{
+  ""main_topic"": ""food product"",
+  ""derived_from"": ""chicken meat"",
+  ""description"": ""A food product that is derived from some chicken meat.""
+}
+
+Disclaimer: Please verify the details with a reliable source if needed."
+cow food product|A food product that is derived from some cow.|"{
+  ""main_topic"": ""Cow-derived food product"",
+  ""details"": {
+    ""product_type"": ""food product"",
+    ""source"": ""cow"",
+    ""description"": ""A food product obtained from a cow.""
+  }
+}"
+plant fruit food product|A food product derived from plant fruit.|"{
+  ""main_topic"": ""food product"",
+  ""derived_from"": ""plant fruit"",
+  ""description"": ""A food product that is derived from plant fruit.""
+}"
+apple juice|Apple juice is a fruit juice made by the maceration and pressing of an apple.|"Here's the JSON object representing the main topic and relevant details:
+
+```json
+{
+  ""main_topic"": ""Apple juice"",
+  ""description"": ""A fruit juice produced by the maceration and pressing of an apple."",
+  ""attributes"": {
+    ""type"": ""fruit juice"",
+    ""source"": ""apple"",
+    ""production_process"": [""maceration"", ""pressing""]
+  }
+}
+```"
+barley malt vinegar|Vinegar is made by malting barley, causing the starch in the grain to turn to maltose.|"{
+  ""main_topic"": ""Vinegar Production Process"",
+  ""raw_material"": ""barley"",
+  ""process"": ""malting"",
+  ""biochemical_conversion"": ""starch in the grain is converted to maltose""
+}"
+food (pickled)|Food material which is preserved by soaking and storing it in vinegar or brine.|"{
+  ""mainTopic"": ""Food Preservation"",
+  ""description"": ""The text describes a method of preserving food material."",
+  ""preservationMethod"": {
+    ""process"": ""soaking and storing"",
+    ""solutions"": [""vinegar"", ""brine""]
+  },
+  ""purpose"": ""The process is used to extend the shelf life of the food material.""
+}"
+vertebrate food product|A food product which is derived from or produced by an animal that has a vertibrae.|"{
+  ""main_topic"": ""Food Product"",
+  ""source"": {
+    ""origin"": ""animal"",
+    ""characteristic"": ""has vertebrae""
+  },
+  ""description"": ""A food product which is derived from or produced by an animal that has vertebrae.""
+}"
+fermented agave beverage|This food product type includes beverage products which are made from the fermented sap of the maguey (agave) plant.|"{
+  ""main_topic"": ""Beverage products"",
+  ""description"": ""This food product type includes beverage products made from the fermented sap of the maguey (agave) plant."",
+  ""ingredients"": {
+    ""sap"": ""fermented sap"",
+    ""source"": ""maguey (agave) plant""
+  }
+}"
+avian egg food product|A food product made from an avian egg.|"{
+  ""main_topic"": ""Food product made from an avian egg"",
+  ""details"": {
+    ""ingredient"": ""avian egg"",
+    ""description"": ""A product derived from a bird's egg""
+  }
+}"
