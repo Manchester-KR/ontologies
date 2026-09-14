@@ -2,7 +2,7 @@ import pandas as pd
 import argparse
 from tqdm import tqdm
 from openpyxl import load_workbook
-from chunking_validation import InformationUnitEvaluator
+from chunking_mapping import InformationUnitEvaluator
 
 
 def load_excel_as_information_units(
@@ -219,77 +219,88 @@ if __name__ == "__main__":
         value_column="value"
     )
 
-    evaluator = InformationUnitEvaluator(
-        model_name="sentence-transformers/sentence-t5-xxl",
-        threshold=0.7
-    )
-
     # --------------------------------------------------------
     # Evaluate every index
     # --------------------------------------------------------
 
     results = []
 
-    for index in tqdm(ground_truth.index):
+    for tau in [0.5, 0.6, 0.7, 0.8, 0.9]:
+        evaluator = InformationUnitEvaluator(
+                model_name="sentence-transformers/sentence-t5-xxl",
+                threshold=tau
+            )
+        
+        for index in tqdm(ground_truth.index):
 
-        # Information units from A
-        A = ground_truth.loc[index]
+            # Information units from A
+            A = ground_truth.loc[index]
 
-        # Check whether the same index exists in B
-        if index in llm.index:
-            B = llm.loc[index]
+            # Check whether the same index exists in B
+            if index in llm.index:
+                B = llm.loc[index]
 
-            # Calculate score
-            score_p = evaluator.json_compare(A.iloc[0], B.iloc[0])["score"]
-            score_r = evaluator.json_compare(B.iloc[0], A.iloc[0])["score"]
+                # Calculate score
+                scoring_score_p = evaluator.scoring_set_compare(A.iloc[0], B.iloc[0])["match_count"] / len(A)
+                scoring_score_r = evaluator.scoring_set_compare(B.iloc[0], A.iloc[0])["match_count"] / len(B)
 
-            status = "matched"
+                exist_match = evaluator.existence_set_compare(A.iloc[0], B.iloc[0])
+                exist_score_p = exist_match / len(A)
+                exist_score_r = exist_match / len(B)
 
-        else:
+                status = "matched"
 
-            # No corresponding index in B
-            score_p = 0.0
-            score_r = 0.0
-            status = "missing_in_B"
+            else:
 
-        # Save result
-        results.append({
-            "index": index,
-            "precision": score_p,
-            "recall": score_r,
-            "status": status
-        })
+                # No corresponding index in B
+                score_p = 0.0
+                score_r = 0.0
+                status = "missing_in_B"
 
-    # --------------------------------------------------------
-    # Convert results to DataFrame
-    # --------------------------------------------------------
+            # Save result
+            results.append({
+                "index": index,
+                "scoring_precision": scoring_score_p,
+                "scoring_recall": scoring_score_r,
+                "exist_precision": exist_score_p,
+                "exist_recall": exist_score_r,
+                "status": status
+            })
 
-    results_df = pd.DataFrame(results)
+        # --------------------------------------------------------
+        # Convert results to DataFrame
+        # --------------------------------------------------------
 
-    # --------------------------------------------------------
-    # Save scores
-    # --------------------------------------------------------
+        results_df = pd.DataFrame(results)
 
-    results_df.to_csv(
-        output_file,
-        index=False
-    )
+        # --------------------------------------------------------
+        # Save scores
+        # --------------------------------------------------------
 
-    # --------------------------------------------------------
-    # Calculate average score
-    # --------------------------------------------------------
+        # results_df.to_csv(
+        #     output_file,
+        #     index=False
+        # )
 
-    average_score_p = results_df["precision"].mean()
-    average_score_r = results_df["recall"].mean()
+        # --------------------------------------------------------
+        # Calculate average score
+        # --------------------------------------------------------
 
-    # --------------------------------------------------------
-    # Print results
-    # --------------------------------------------------------
+        average_score_p = results_df["exist_precision"].mean()
+        average_score_r = results_df["exist_recall"].mean()
+        average_macro_f1 = 2.0 * average_score_p * average_score_r / (average_score_r + average_score_p)
 
-    print("\nEvaluation results:")
-    print(results_df)
+        print(f"\nEvaluation results (p, r, f1) with existence mapping {tau}:")
+        print(f"{average_score_p:.4f}, {average_score_r:.4f}, {average_macro_f1:.4f}")
 
-    print("\nAverage score:")
-    print(f"{average_score_p:.4f}, {average_score_r:.4f}")
+        average_score_p = results_df["scoring_precision"].mean()
+        average_score_r = results_df["scoring_recall"].mean()
+        average_macro_f1 = 2.0 * average_score_p * average_score_r / (average_score_r + average_score_p)
 
-    print(f"\nScores saved to:")
+        # --------------------------------------------------------
+        # Print results
+        # --------------------------------------------------------
+
+        print(f"\nEvaluation results (p, r, f1) with 1-1 scoring mapping {tau}:")
+        print(f"{average_score_p:.4f}, {average_score_r:.4f}, {average_macro_f1:.4f}")
+

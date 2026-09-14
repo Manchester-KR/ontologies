@@ -1,6 +1,7 @@
 import argparse
 import csv
 import os
+import re
 
 import pandas as pd
 import torch
@@ -25,7 +26,7 @@ parser = argparse.ArgumentParser(
 parser.add_argument(
     "--model",
     type=str,
-    choices=["phi4", "qwen3", "gemma4"],
+    choices=["phi3", "phi4", "qwen3", "gemma4"],
     default="qwen3",
     help="Model to use.",
 )
@@ -52,7 +53,8 @@ args = parser.parse_args()
 # ============================================================
 
 MODELS = {
-    "phi4": "microsoft/Phi-4-reasoning",
+    "phi4": "microsoft/Phi-4",
+    "phi3": "microsoft/Phi-3-medium-4k-instruct",
     "qwen3": "Qwen/Qwen3-30B-A3B-Instruct-2507",
     "gemma4": "google/gemma-4-31B-it",
 }
@@ -141,8 +143,8 @@ print(f"Number of definitions: {len(df)}")
 # ============================================================
 
 PROMPT_TEMPLATE = """
-Given the paragraph below, first identify the main topic of the text.
-Then, extract as much relevant information as possible and represent it as a JSON object.
+Given the paragraph below. If the text is in passive form or shortened form without subjects, rewrite sentences as "An unknown concept X is ...". After that, extract as much relevant information as possible and represent it as JSON object.
+Do not use external knowledge that is not explicit confirm in the text. 
 
 Text: "{natural_language_definition}"
 
@@ -160,13 +162,12 @@ Analyze the provided definition carefully before producing the answer.
 
 Rules:
 - Use only information explicitly stated in the provided text.
-- The key represents the relationship or property expressed in the text.
-- The value must be words in the text.
-- DO NOT use boolean value
+- The key must be a verb (possibly verb phrase).
+- The value must be a noun (possibly a noun phrase) or array of nouns (noun phrases) form by text words.
+- Priotize simple nouns over noun phrases if possible.
+- Do NOT use nested JSON objects. Use noun phrases for value if need.
 - DO NOT use external knowledge.
 - DO NOT infer information that is not explicitly stated.
-- Do NOT use nested JSON objects.
-- Output only the JSON object.
 
 Your final answer MUST be a VALID JSON object string.
 
@@ -174,10 +175,10 @@ DO NOT include:
 - explanations
 - comments
 - reasoning
+- notes
 - </think> or <think> tags
 - markdown code fences
 - any text outside the JSON object
-
 """
 
 
@@ -212,9 +213,7 @@ The answer is:
         "content": """
 Text:
 
-"A prepared hen egg product is a product predominantly made of
-hen egg that has been cooked and may only require defrosting or
-reheating for consumption".
+"A unknown concept X is a product predominantly made of hen egg that has been cooked and may only require defrosting or reheating for consumption".
 
 The answer is:
 """,
@@ -223,9 +222,28 @@ The answer is:
         "role": "assistant",
         "content": """
 {
-    "ingredient": "hen egg",
+    "has ingredient": "hen egg",
     "is": "product",
     "has characteristic": "cooked"
+}
+""",
+    },
+ {
+        "role": "user",
+        "content": """
+Text: 
+
+"Also known as the Kaiser, it is grown in Europe, Australia, British Columbia and Ontario, Canada, and the northwestern U.S. states of California, Washington, and Oregon."
+
+The answer is:
+""",
+    },
+    {
+        "role": "assistant",
+        "content": """
+{
+    "synonym": "Kaiser",
+    "grown in": ["Europe", "Australia", "British Columbia", "Ontario", "Canada", "California - US", "Washington - US", "Oregon - US"]
 }
 """,
     },
@@ -251,6 +269,13 @@ with open(args.output, "a", encoding="utf-8") as f:
 
     for label in tqdm(df.index.tolist(), desc=f"Processing with {args.model}"):
         natural_language_definition = df.loc[label, "def"]
+
+        natural_language_definition = re.sub(
+            re.escape(label),
+            "unknown concept X",
+            natural_language_definition,
+            flags=re.IGNORECASE
+        )
 
         # ----------------------------------------------------
         # Create prompt

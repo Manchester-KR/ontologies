@@ -76,7 +76,7 @@ class InformationUnitEvaluator:
     # JSON Object Comparison
     # ---------------------------------------------------------
 
-    def json_compare(self, A, B):
+    def scoring_set_compare(self, A, B):
 
         # C <- copy(B)
         #
@@ -138,21 +138,64 @@ class InformationUnitEvaluator:
         # Final score
         # -----------------------------------------------------
 
-        if len(A) == 0:
-            final_score = 0.0
-        else:
-            final_score = cnt / len(A)
-
         return {
-            "score": final_score,
             "matched_count": cnt,
-            "total_A": len(A),
-            "unmatched_A": len(A) - cnt,
             "matches": matches,
-            "remaining_B": C,
-            "comparisons": comparisons
         }
 
+    def existence_set_compare(self, A, B):
+        """
+        Compare two lists of information units.
+
+        A and B have the form:
+            [
+                ("key1", "value1"),
+                ("key2", "value2"),
+                ...
+            ]
+
+        A unit is considered a match if its scoring is
+        greater than or equal to the threshold.
+        """
+
+        matched_count = 0
+        matches = []
+
+        for k1, v1 in A:
+            selected_index = None
+            selected_score = 0
+            selected_result = None
+
+            for index, (k2, v2) in enumerate(B):
+                scoring, decision = self.unit_compare(k1, v1, k2, v2)
+
+                if scoring >= self.threshold:
+                    if scoring > selected_score:
+                        selected_index = index
+                        selected_score = scoring
+                        selected_result = {
+                            "scoring": scoring,
+                            "decision": decision
+                        }
+
+            if selected_index is not None:
+                matched_key, matched_value = B[selected_index]
+
+                matched_count += 1
+
+                matches.append({
+                    "key_A": k1,
+                    "value_A": v1,
+                    "key_B": matched_key,
+                    "value_B": matched_value,
+                    "score": selected_score,
+                    **selected_result
+                })
+
+        return {
+            "matched_count": matched_count,
+            "matches": matches,
+        }
 
 # =============================================================
 # Example
@@ -176,10 +219,8 @@ if __name__ == "__main__":
         ("contains", "root")
     ]
 
-    result = evaluator.json_compare(A, B)
+    result = evaluator.existence_set_compare(A, B)
 
-    print("\nFinal score:")
-    print(result["score"])
 
     print("\nMatched count:")
     print(result["matched_count"])
@@ -220,6 +261,3 @@ if __name__ == "__main__":
         )
 
         print()
-
-    print("Remaining B:")
-    print(result["remaining_B"])
