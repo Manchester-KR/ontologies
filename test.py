@@ -195,18 +195,17 @@ if __name__ == "__main__":
         "--model_name",
         type=str,
         choices=["Phi4", "Qwen3", "gemma4"],
-        default="qwen3",
+        default="Qwen3",
         help="Model to use.",
     )
     args = parser.parse_args()
 
     file_path = "data/example.xlsx"
-    output_file= f"evaluation_scores_{args.model_name}.csv"
 
     ground_truth = load_excel_as_information_units(
         file_path=file_path,
         sheet_name="RAG evalutation dataset",
-        index_column="label",
+        index_column=1,
         key_column="key",
         value_column="value"
     )
@@ -214,7 +213,7 @@ if __name__ == "__main__":
     llm = load_excel_as_information_units(
         file_path=file_path,
         sheet_name=args.model_name,
-        index_column="concept",
+        index_column=0,
         key_column="information unit",
         value_column="value"
     )
@@ -223,9 +222,8 @@ if __name__ == "__main__":
     # Evaluate every index
     # --------------------------------------------------------
 
-    results = []
-
-    for tau in [0.5, 0.6, 0.7, 0.8, 0.9]:
+    for tau in [0.8]:
+        results = []
         evaluator = InformationUnitEvaluator(
                 model_name="sentence-transformers/sentence-t5-xxl",
                 threshold=tau
@@ -241,20 +239,22 @@ if __name__ == "__main__":
                 B = llm.loc[index]
 
                 # Calculate score
-                scoring_score_p = evaluator.scoring_set_compare(A.iloc[0], B.iloc[0])["match_count"] / len(A)
-                scoring_score_r = evaluator.scoring_set_compare(B.iloc[0], A.iloc[0])["match_count"] / len(B)
+                scoring_score_r = evaluator.scoring_set_compare(A.iloc[0], B.iloc[0])["matched_count"] / len(A.iloc[0])
+                scoring_score_p = evaluator.scoring_set_compare(B.iloc[0], A.iloc[0])["matched_count"] / len(B.iloc[0])
 
-                exist_match = evaluator.existence_set_compare(A.iloc[0], B.iloc[0])
-                exist_score_p = exist_match / len(A)
-                exist_score_r = exist_match / len(B)
+                exist_match_r = evaluator.existence_set_compare(A.iloc[0], B.iloc[0])["matched_count"]
+                exist_match_p = evaluator.existence_set_compare(B.iloc[0], A.iloc[0])["matched_count"]
+                exist_score_r = exist_match_r / len(A.iloc[0])
+                exist_score_p = exist_match_p / len(B.iloc[0])
 
                 status = "matched"
 
             else:
-
                 # No corresponding index in B
-                score_p = 0.0
-                score_r = 0.0
+                scoring_score_p = 0
+                scoring_score_r = 0
+                exist_score_p = 0
+                exist_score_r = 0
                 status = "missing_in_B"
 
             # Save result
@@ -276,11 +276,11 @@ if __name__ == "__main__":
         # --------------------------------------------------------
         # Save scores
         # --------------------------------------------------------
-
-        # results_df.to_csv(
-        #     output_file,
-        #     index=False
-        # )
+        output_file= f"trash_test/evaluation_scores_1_n_{args.model_name}_threshold_{tau}.csv"
+        results_df.to_csv(
+            output_file,
+            index=False
+        )
 
         # --------------------------------------------------------
         # Calculate average score

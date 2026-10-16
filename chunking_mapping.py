@@ -48,6 +48,7 @@ class InformationUnitEvaluator:
 
         # Value similarity
         s_v = self._cosine_similarity(v1, v2)
+        scoring = s_sem
 
         # Representational similarity
         s_repr = (s_k + s_v) / 2
@@ -55,13 +56,11 @@ class InformationUnitEvaluator:
         # Decision
         if s_sem < self.threshold:
             decision = 0
+            scoring = 0
         elif s_repr >= self.threshold:
             decision = 1
         else:
             decision = 0.5
-
-
-        scoring = decision
 
         return {
             "s_sem": s_sem,
@@ -167,7 +166,10 @@ class InformationUnitEvaluator:
             selected_result = None
 
             for index, (k2, v2) in enumerate(B):
-                scoring, decision = self.unit_compare(k1, v1, k2, v2)
+                res = self.unit_compare(k1, v1, k2, v2)
+                scoring = res["scoring"]
+                decision = res["decision"]
+
 
                 if scoring >= self.threshold:
                     if scoring > selected_score:
@@ -204,19 +206,30 @@ class InformationUnitEvaluator:
 if __name__ == "__main__":
 
     evaluator = InformationUnitEvaluator(
-        model_name="sentence-transformers/sentence-t5-xxl",
-        threshold=0.7
-    )
+            model_name="sentence-transformers/sentence-t5-xxl",
+            threshold=0.7
+        )
+    
+        # JSON-like information units
+    # A = [
+    #     ("is", "preservation process"),
+    #     ("method", "cooling and storage at low temperature or freezing"),
+    #     ("purpose",	"prevent microbial or enzymatic spoilage")
+    # ]
 
-    # JSON-like information units
-    A = [
-        ("has part", "leaf"),
-        ("has part", "root")
-    ]
+    # B = [
+    #     ("preservation_method",	"cooling and storage at low temperature"),
+    #     ("chilling_temperature", "0-5°C (32 to 41°F)"),
+    #     ("freezing_temperature", "-18°C (0°F)"),
+    #     ("purpose",	"to prevent or retard microbial or enzymatic spoilage")
+    # ]
 
-    B = [
-        ("contains", "foliage"),
-        ("contains", "root")
+    A = [("main_topic",	"seed"),
+        ("plant", "water chestnut plant"),
+        ("scientific_name", "Eleocharis dulcis")]
+    
+    B = [("is", "seed"),
+            ("derive from", "water chestnut (eleocharis dulcis)")
     ]
 
     result = evaluator.existence_set_compare(A, B)
@@ -224,40 +237,10 @@ if __name__ == "__main__":
 
     print("\nMatched count:")
     print(result["matched_count"])
+    print(result["matches"])
 
-    print("\nMatches:")
-
-    for match in result["matches"]:
-
-        print(
-            f"{match['key_A']} : {match['value_A']}"
-            f"  <->  "
-            f"{match['key_B']} : {match['value_B']}"
-        )
-
-        print(
-            f"  Semantic similarity: "
-            f"{match['s_sem']:.4f}"
-        )
-
-        print(
-            f"  Key similarity:      "
-            f"{match['s_k']:.4f}"
-        )
-
-        print(
-            f"  Value similarity:    "
-            f"{match['s_v']:.4f}"
-        )
-
-        print(
-            f"  Representation:      "
-            f"{match['s_repr']:.4f}"
-        )
-
-        print(
-            f"  Decision:             "
-            f"{match['decision']}"
-        )
-
-        print()
+    result = evaluator.scoring_set_compare(A, B)
+    
+    print("\nMatched count:")
+    print(result["matched_count"])
+    print(result["matches"])

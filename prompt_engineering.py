@@ -2,6 +2,9 @@ import argparse
 import csv
 import os
 import re
+import json
+import ast
+from datetime import datetime
 
 import pandas as pd
 import torch
@@ -62,9 +65,9 @@ MODELS = {
 MODEL_ID = MODELS[args.model]
 
 
-# Automatically select output filename
 if args.output is None:
-    args.output = f"trash_test/prompt_{args.model}.csv"
+    date = datetime.now().strftime("%Y%m%d")
+    args.output = f"results/information_units/{args.model}_{date}_results.csv"
 
 
 print("=" * 60)
@@ -143,9 +146,10 @@ print(f"Number of definitions: {len(df)}")
 # ============================================================
 
 PROMPT_TEMPLATE = """
-Given the paragraph below. If the text is in passive form or shortened form without subjects, rewrite sentences as "An unknown concept X is ...". After that, extract as much relevant information as possible and represent it as JSON object.
+Given the paragraph below. Extract as much relevant information as possible about an concept labeled with given label and represent it as JSON object.
 Do not use external knowledge that is not explicit confirm in the text. 
 
+Label: "{label}"
 Text: "{natural_language_definition}"
 
 The answer is:
@@ -161,13 +165,14 @@ You are an expert in ontology and information extraction.
 Analyze the provided definition carefully before producing the answer.
 
 Rules:
-- Use only information explicitly stated in the provided text.
-- The key must be a verb (possibly verb phrase).
-- The value must be a noun (possibly a noun phrase) or array of nouns (noun phrases) form by text words.
-- Priotize simple nouns over noun phrases if possible.
-- Do NOT use nested JSON objects. Use noun phrases for value if need.
+- ONLY use information EXPLICITLY stated in the provided text. DO NOT infer information.
+- The key must be a verb or phraisal verb (In case of verb phrase, at most 3 words).
+- The value must be a noun (possibly a noun phrase) or array of nouns (or noun phrases) form by text words.
+- Can use the () for explaination or condition nouns
+- Prioritize simple nouns over noun phrases if possible
+- DO NOT use nested JSON objects. Use noun phrases for value if need.
 - DO NOT use external knowledge.
-- DO NOT infer information that is not explicitly stated.
+- DO NOT use true/false or binary value in answer
 
 Your final answer MUST be a VALID JSON object string.
 
@@ -190,10 +195,9 @@ EXAMPLES = [
     {
         "role": "user",
         "content": """
-Text:
 
-"A raw animal organ that is obtained from an animal during a
-butchery process".
+Label: "animal organ (raw)"       
+Text: "A raw animal organ that is obtained from an animal during a butchery process".
 
 The answer is:
 """,
@@ -204,16 +208,15 @@ The answer is:
 {
     "is": "animal organ",
     "has characteristic": "raw",
-    "output of": "butchery"
+    "output of": "butchery process"
 }
 """,
     },
     {
         "role": "user",
         "content": """
-Text:
-
-"A unknown concept X is a product predominantly made of hen egg that has been cooked and may only require defrosting or reheating for consumption".
+Label: "prepared chicken egg product"
+Text: "A unknown concept X is a product predominantly made of hen egg that has been cooked and may only require defrosting or reheating for consumption".
 
 The answer is:
 """,
@@ -231,9 +234,8 @@ The answer is:
  {
         "role": "user",
         "content": """
-Text: 
-
-"Also known as the Kaiser, it is grown in Europe, Australia, British Columbia and Ontario, Canada, and the northwestern U.S. states of California, Washington, and Oregon."
+Label: "Bosc pear (raw)"
+Text: "Also known as the Kaiser, it is grown in Europe, Australia, British Columbia and Ontario, Canada, and the northwestern U.S. states of California, Washington, and Oregon."
 
 The answer is:
 """,
@@ -243,7 +245,7 @@ The answer is:
         "content": """
 {
     "synonym": "Kaiser",
-    "grown in": ["Europe", "Australia", "British Columbia", "Ontario", "Canada", "California - US", "Washington - US", "Oregon - US"]
+    "grown in": ["Europe", "Australia", "British Columbia", "Ontario", "Canada", "California (US)", "Washington (US)", "Oregon (US)"]
 }
 """,
     },
@@ -259,6 +261,27 @@ output_dir = os.path.dirname(args.output)
 if output_dir:
     os.makedirs(output_dir, exist_ok=True)
 
+date = datetime.now().strftime("%Y%m%d")
+prompt_file = output_dir / f"{args.model}_{date}_prompt.txt"
+
+
+prompt_content = f"""Model: {args.model}
+Date: {date}
+
+========== SYSTEM PROMPT ==========
+{SYSTEM_PROMPT.strip()}
+
+========== USER PROMPT TEMPLATE ==========
+{PROMPT_TEMPLATE.strip()}
+
+========== EXAMPLES ==========
+{EXAMPLES.strip()}
+"""
+
+prompt_file.write_text(prompt_content, encoding="utf-8")
+
+print(f"Prompts saved to: {prompt_file}")
+
 
 # ============================================================
 # Process definitions
@@ -268,20 +291,22 @@ with open(args.output, "a", encoding="utf-8") as f:
     csvwriter = csv.writer(f, delimiter="|")
 
     for label in tqdm(df.index.tolist(), desc=f"Processing with {args.model}"):
+    # for label in tqdm(df.index.tolist()[3248:], desc=f"Processing with {args.model}"):
         natural_language_definition = df.loc[label, "def"]
 
-        natural_language_definition = re.sub(
-            re.escape(label),
-            "unknown concept X",
-            natural_language_definition,
-            flags=re.IGNORECASE
-        )
+        # natural_language_definition = re.sub(
+        #     re.escape(label),
+        #     "unknown concept X",
+        #     natural_language_definition,
+        #     flags=re.IGNORECASE
+        # )
 
         # ----------------------------------------------------
         # Create prompt
         # ----------------------------------------------------
         prompt = PROMPT_TEMPLATE.format(
-            natural_language_definition=natural_language_definition
+            natural_language_definition=natural_language_definition,
+            label=label
         )
 
         # ----------------------------------------------------
@@ -332,15 +357,47 @@ with open(args.output, "a", encoding="utf-8") as f:
                 skip_special_tokens=False,
             )
 
-            # Parse Gemma response
+                # Parse Gemma response
             try:
                 parsed_response = processor.parse_response(
                     response,
                     prefix=inputs["input_ids"],
                 )
-                content = str(parsed_response).strip()
-            except Exception:
+
+                if isinstance(parsed_response, dict):
+                    data = parsed_response
+                else:
+                    content = str(parsed_response).strip()
+
+                    # Parse the outer Python dictionary if necessary
+                    try:
+                        data = json.loads(content)
+                    except json.JSONDecodeError:
+                        data = ast.literal_eval(content)
+            except Exception as e:
+                print(f"Failed to parse Gemma response: {e}")
                 content = response.strip()
+
+                try:
+                    data = json.loads(content)
+                except json.JSONDecodeError:
+                    data = ast.literal_eval(content)
+
+        if args.model == "gemma4":
+            # Extract the inner JSON string from the message
+            if isinstance(data, dict) and "content" in data:
+                content = data["content"].strip()
+            else:
+                content = str(data).strip()
+
+            # Remove optional Markdown code fences
+            content = re.sub(r"^```(?:json)?\s*", "", content)
+            content = re.sub(r"\s*```$", "", content)
+
+            # Parse the inner JSON string into a Python dictionary
+            data = json.loads(content)
+
+            # print(data)
 
         # ====================================================
         # QWEN3 - PHI4

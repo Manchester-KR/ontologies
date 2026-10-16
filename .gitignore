@@ -1,8 +1,10 @@
 *.out
 *.csv
 *.txt
-*.sh
 filter/*
 filter_with_context/*
 prompt_results/*
+env_dumps/*
+evaluation/*
+results/*
 __pycache__/*

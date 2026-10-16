@@ -247,12 +247,12 @@ with open(args.output, "w", encoding="utf-8") as f:
         label = df.loc[idx, "defined_class"]
         natural_language_definition = df_text.loc[label, "def"]
 
-        natural_language_definition = re.sub(
-            re.escape(label),
-            "unknown concept X",
-            natural_language_definition,
-            flags=re.IGNORECASE
-        )
+        # natural_language_definition = re.sub(
+        #     re.escape(label),
+        #     "unknown concept X",
+        #     natural_language_definition,
+        #     flags=re.IGNORECASE
+        # )
 
         # ----------------------------------------------------
         # Create prompt
