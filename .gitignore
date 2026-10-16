@@ -8,3 +8,4 @@ env_dumps/*
 evaluation/*
 results/*
 __pycache__/*
+*.pkl
