@@ -10,10 +10,10 @@ module purge
 module load libs/cuda/12.8.1
 
 # ── Step 1: Build the environment ───────────────────────────────────────────
-source batch_environment.sh ontology batch_ontology
+source batch_environment.sh ontology batch_ontology_2
 
 # ── Step 2: Activate environment ────────────────────────────────────────────
-conda activate batch_ontology
+conda activate batch_ontology_2
 
 # ── Step 3: Fix ML stack conflicts ──────────────────────────────────────────
 echo "==> Fixing ML stack dependency conflicts..."
@@ -33,8 +33,8 @@ python search_and_align.py
 # ── Step 5: Remove environment after ALL scripts finish ─────────────────────
 echo "==> All scripts done. Removing environment: batch_ontology..."
 conda deactivate
-conda env remove -n batch_ontology --yes \
-  && echo "==> Removed: batch_ontology" \
+conda env remove -n batch_ontology_2 --yes \
+  && echo "==> Removed: batch_ontology_2" \
   || echo "==> WARNING: Could not remove batch_ontology"
 
 echo "==> Job complete."

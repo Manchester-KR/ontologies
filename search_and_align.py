@@ -6,7 +6,49 @@ from typing import List
 import pickle
 import os
 
+import csv
+import openpyxl
+from openpyxl.styles import Font, PatternFill, Alignment
+from datetime import datetime
+import re
+
 from load_all_text_concept import load_ontology
+
+def extract_or_values_from_column_e(filepath: str, sheet_name: str = None) -> list[str]:
+    """
+    Reads all cells in column E of an Excel sheet.
+    Returns a list of cell values that contain the word 'or' (whole word, case-insensitive).
+    
+    Args:
+        filepath: Full or relative path to the Excel file, e.g. "/data/reports/my_file.xlsx"
+        sheet_name: Sheet name to read from. Defaults to the active sheet.
+    """
+    full_path = os.path.abspath(filepath)
+
+    if not os.path.exists(full_path):
+        raise FileNotFoundError(f"Excel file not found: {full_path}")
+
+    wb = openpyxl.load_workbook(full_path, data_only=True)
+    ws = wb[sheet_name] if sheet_name else wb.active
+
+    or_matches = []
+
+    for row in ws.iter_rows(min_col=5, max_col=5, min_row=2):  # skip header row
+        cell = row[0]
+        value = cell.value
+
+        if value is None:
+            continue
+
+        text = str(value).strip()
+
+        if re.search(r'\bor\b', text, re.IGNORECASE):
+            continue
+        or_matches.append(text)
+
+    wb.close()
+    print(len(or_matches))
+    return or_matches
 
 
 # ─────────────────────────────────────────────
@@ -51,9 +93,13 @@ class ConceptIndex:
             texts = concept.all_text()      # List[str]
             if not texts:
                 texts = [concept.name]      # fallback
-            for text in texts:
+            for i in range(len(texts)):
+                text = texts[i]
                 if text.strip():
-                    self.chunk_texts.append(text)
+                    if i > 0:
+                        self.chunk_texts.append(f"{texts[0]}, so called {text}")
+                    else:
+                        self.chunk_texts.append(text)
                     self.chunk_to_uri.append(uri)
 
         print(f"Embedding {len(self.chunk_texts)} chunks "
@@ -286,31 +332,116 @@ class ConceptIndex:
                 print(f"       Syn     : {', '.join(r.synonyms[:3])}")
         print()
 
+    def save_results_to_files(self, batch_results: dict, filepath: str = "search_results"):
+        """
+        Collect all batch results and save to one CSV and one Excel file.
+
+        Args:
+            batch_results: Dictionary of query -> results.
+            filepath: Full or relative path (with or without extension),
+                    e.g. "/data/exports/search_results" or "../out/my_results"
+        """
+        # Resolve to absolute path and ensure parent directory exists
+        full_path = os.path.abspath(filepath)
+        os.makedirs(os.path.dirname(full_path), exist_ok=True)
+
+        # Strip any extension the caller may have included — we'll add our own
+        base_path = os.path.splitext(full_path)[0]
+        csv_path  = f"{base_path}.csv"
+        xlsx_path = f"{base_path}.xlsx"
+
+        # Collect all rows
+        rows = []
+        for query, results in batch_results.items():
+            # index.print_results(query, results)
+            if results:
+                for r in results:
+                    rows.append({
+                        "query":        query,
+                        "label":        r.label,
+                        "matched_text": r.matched_text,
+                        "score":        round(r.score, 4),
+                    })
+            else:
+                rows.append({
+                    "query":        query,
+                    "label":        "",
+                    "matched_text": "No results found",
+                    "score":        "",
+                })
+
+        headers = ["query", "label", "matched_text", "score"]
+
+        # ── CSV ──────────────────────────────────────────────────────────────
+        with open(csv_path, "w", newline="", encoding="utf-8") as f:
+            writer = csv.DictWriter(f, fieldnames=headers)
+            writer.writeheader()
+            writer.writerows(rows)
+        print(f"CSV saved   → {csv_path}")
+
+        # ── Excel ─────────────────────────────────────────────────────────────
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.title = "Search Results"
+
+        header_font  = Font(name="Arial", bold=True, color="FFFFFF")
+        header_fill  = PatternFill("solid", fgColor="2F5496")
+        center_align = Alignment(horizontal="center", vertical="center", wrap_text=True)
+
+        for col_idx, header in enumerate(headers, 1):
+            cell = ws.cell(row=1, column=col_idx, value=header.replace("_", " ").title())
+            cell.font      = header_font
+            cell.fill      = header_fill
+            cell.alignment = center_align
+
+        light_fill = PatternFill("solid", fgColor="DCE6F1")
+        wrap       = Alignment(vertical="top", wrap_text=True)
+
+        for row_idx, row in enumerate(rows, 2):
+            for col_idx, key in enumerate(headers, 1):
+                cell = ws.cell(row=row_idx, column=col_idx, value=row[key])
+                cell.font      = Font(name="Arial", size=10)
+                cell.alignment = wrap
+                if row_idx % 2 == 0:
+                    cell.fill = light_fill
+
+        ws.column_dimensions["A"].width = 30
+        ws.column_dimensions["B"].width = 25
+        ws.column_dimensions["C"].width = 60
+        ws.column_dimensions["D"].width = 10
+        ws.freeze_panes = "A2"
+
+        wb.save(xlsx_path)
+        print(f"Excel saved → {xlsx_path}")
+
 
 # ─────────────────────────────────────────────
 # Main
 # ─────────────────────────────────────────────
 
 if __name__ == "__main__":
-    INDEX_PATH = "ontology_index.pkl"
+    INDEX_PATH = "results/conjuncts/ontology_index_with_label.pkl"
 
     concepts = load_ontology("data/foodon.owl")
 
     index = ConceptIndex(model_name="sentence-transformers/sentence-t5-xxl")
 
 
-    index.load(INDEX_PATH)
+    # index.load(INDEX_PATH)
 
-    # index.build(concepts)
-    # index.save(INDEX_PATH)
+    index.build(concepts)
+    index.save(INDEX_PATH)
 
     # Single query
-    label = "strobile"
-    results = index.search(label, top_k=5, threshold=0.3, aggregation="max")
-    index.print_results(label, results)
+    # label = "strobile"
+    # results = index.search(label, top_k=5, threshold=0.3, aggregation="max")
+    # index.print_results(label, results)
 
     # Batch query
-    # queries = ["scone", "butchery process", "pepo fruit"]
-    # batch_results = index.search_batch(queries, top_k=3, threshold=0.3, aggregation="max")
+    queries = extract_or_values_from_column_e("data/example.xlsx", sheet_name="Standard chunking")
+    # queries = ["strobile", "water chestnut plant (Eleocharis dulcis)", "ariodactyl mammals"]
+    batch_results = index.search_batch(queries, top_k=5, threshold=0.8, aggregation="max")
     # for query, results in batch_results.items():
     #     index.print_results(query, results)
+
+    index.save_results_to_files(batch_results, "results/conjuncts/search_result")
