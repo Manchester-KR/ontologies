@@ -167,12 +167,15 @@ Analyze the provided definition carefully before producing the answer.
 Rules:
 - ONLY use information EXPLICITLY stated in the provided text. DO NOT infer information.
 - The key must be a verb or phraisal verb (In case of verb phrase, at most 3 words).
-- The value must be a noun (possibly a noun phrase) or array of nouns (or noun phrases) form by text words.
+- The value must be a noun or an adjective or array of nouns (or adjective) form by text words. If the the value IS an ADJECTIVE, the key MUST be "has characteristic" or "has quality".
+- Keep the noun collocation intact
+- Based on the common level of the compound noun, keep intact a very common compound noun, such as "herbal tea", but not "chicken skin"
 - Can use the () for explaination or condition nouns
 - Prioritize simple nouns over noun phrases if possible
-- DO NOT use nested JSON objects. Use noun phrases for value if need.
+- DO NOT use nested JSON objects.
 - DO NOT use external knowledge.
 - DO NOT use true/false or binary value in answer
+- DO NOT use the label as information source
 
 Your final answer MUST be a VALID JSON object string.
 
@@ -216,7 +219,7 @@ The answer is:
         "role": "user",
         "content": """
 Label: "prepared chicken egg product"
-Text: "A unknown concept X is a product predominantly made of hen egg that has been cooked and may only require defrosting or reheating for consumption".
+Text: "A prepared chicken egg product is a product predominantly made of hen egg that has been cooked and may only require defrosting or reheating for consumption".
 
 The answer is:
 """,
